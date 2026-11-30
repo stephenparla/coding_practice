@@ -35,3 +35,6 @@ coding_practice/
 ```
 
 New problems should follow the same pattern: place implementation code in `src/` and tests in `test/` within a dedicated problem folder.
+
+javac -d out problems/src/*.java problems/test/*.java
+java -cp out test.LRUCacheTest
