@@ -1,0 +1,122 @@
+package src;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.LongSupplier;
+
+/*
+Question: Extend the LRU cache so each entry expires after a fixed time (say 60 seconds). An expired entry should never be returned by get.
+Think about it before coding:
+Where do you store the expiry time?
+Do you remove expired entries lazily (on access), actively (a background thread), or both?
+What data structure would find the next entry to expire efficiently? (Hint: I mentioned it earlier when we compared priority queues.)
+
+Ans: I would store in the node while doing put. 
+For lazyily I would check on get and do the operations. 
+For actively I would not use another thread. Priority queue would find the entry in O(1)
+
+Your answers, reviewed
+1. Store expiry in the node on put: correct. Two details interviewers look for:
+Use System.nanoTime(), not System.currentTimeMillis(). It's monotonic, so a system clock change (NTP sync, daylight saving) can't make entries expire early or never.
+Compare with subtraction (now - expiresAt >= 0), not now >= expiresAt, because nanoTime values can overflow.
+When put updates an existing key, reset the expiry too. Otherwise a refreshed value could expire on the old schedule.
+2. Lazy expiry on get: correct. If the node is expired, unlink it, remove it from the map, and return -1. An expired entry must never be returned.
+3. No background thread: a defensible choice, but the priority queue claim needs fixing. peek() is O(1), but add and poll are O(log n), and removing a specific entry (when it's evicted by LRU or overwritten) is O(n) in Java's PriorityQueue. So you'd pay for a heap you aren't using. Two points worth stating in an interview:
+Lazy-only is acceptable here because the cache is bounded. Expired entries nobody reads stay in memory, but LRU eviction caps the total at capacity, so it can't grow without limit. You'd add active cleanup only if stale entries hold memory you care about, or size() must be accurate.
+With a fixed TTL, you don't need a heap at all. Every entry lives the same duration, so expiry order equals write order. A second queue or list ordered by write time gives O(1) cleanup from the oldest end. A heap is only needed when each entry has its own TTL.
+
+ */
+
+public class TtlLRUCache {
+
+    private final int capacity;
+    private final long ttlNanos;
+    private final LongSupplier clock;               // injectable for tests
+    private final Map<Integer, Node> cache = new HashMap<>();
+    private final Node head = new Node(0, 0, 0);
+    private final Node tail = new Node(0, 0, 0);
+    private final ReentrantLock lock = new ReentrantLock();
+
+    public TtlLRUCache(int capacity, long ttlNanos) {
+        this(capacity, ttlNanos, System::nanoTime);
+    }
+
+    TtlLRUCache(int capacity, long ttlNanos, LongSupplier clock) {
+        if (capacity <= 0 || ttlNanos <= 0) throw new IllegalArgumentException();
+        this.capacity = capacity;
+        this.ttlNanos = ttlNanos;
+        this.clock = clock;
+        head.next = tail;
+        tail.prev = head;
+    }
+
+    public int get(int key) {
+        lock.lock();
+        try {
+            Node node = cache.get(key);
+            if (node == null) return -1;
+            if (isExpired(node)) {              // lazy expiry
+                unlink(node);
+                cache.remove(key);
+                return -1;
+            }
+            moveToFront(node);                  // get does NOT extend TTL
+            return node.value;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    public void put(int key, int value) {
+        lock.lock();
+        try {
+            long expiresAt = clock.getAsLong() + ttlNanos;
+            Node node = cache.get(key);
+            if (node != null) {
+                node.value = value;
+                node.expiresAt = expiresAt;     // reset TTL on write
+                moveToFront(node);
+                return;
+            }
+            if (cache.size() == capacity) {
+                Node lru = tail.prev;
+                unlink(lru);
+                cache.remove(lru.key);
+            }
+            Node n = new Node(key, value, expiresAt);
+            cache.put(key, n);
+            addToFront(n);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private boolean isExpired(Node n) {
+        return clock.getAsLong() - n.expiresAt >= 0;   // overflow-safe
+    }
+
+    private void moveToFront(Node n) { unlink(n); addToFront(n); }
+
+    private void addToFront(Node n) {
+        n.prev = head;
+        n.next = head.next;
+        head.next.prev = n;
+        head.next = n;
+    }
+
+    private void unlink(Node n) {
+        n.prev.next = n.next;
+        n.next.prev = n.prev;
+    }
+
+    private static final class Node {
+        final int key;
+        int value;
+        long expiresAt;
+        Node prev, next;
+        Node(int key, int value, long expiresAt) {
+            this.key = key; this.value = value; this.expiresAt = expiresAt;
+        }
+    }
+}
