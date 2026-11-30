@@ -21,3 +21,17 @@ A list of Java coding problems I am practicing for coding interviews.
 - Explain the brute-force solution, then optimize.
 - Track time and space complexity.
 - Test with normal, boundary, and invalid inputs.
+
+## Folder Structure
+
+```text
+coding_practice/
+├── README.md
+└── problems/
+    └── LRUCache/
+        ├── src/
+        ├── test/
+        └── README.md
+```
+
+New problems should follow the same pattern: place implementation code in `src/` and tests in `test/` within a dedicated problem folder.

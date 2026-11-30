@@ -46,3 +46,23 @@ Use a hash map for $O(1)$ key lookup and a doubly linked list to track usage ord
 - Why does a singly linked list not fit this problem efficiently?
 - Which nodes must be updated in a doubly linked list?
 - Test updates of existing keys separately from insertion.
+
+## Folder Structure
+
+```text
+LRUCache/
+├── src/
+│   └── LRUCache.java
+├── test/
+│   └── LRUCacheTest.java
+└── README.md
+```
+
+## Run Tests
+
+From the `LRUCache` directory:
+
+```bash
+javac -d out src/*.java test/*.java
+java -cp out LRUCacheTest
+```
