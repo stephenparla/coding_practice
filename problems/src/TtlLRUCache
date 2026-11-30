@@ -26,6 +26,13 @@ When put updates an existing key, reset the expiry too. Otherwise a refreshed va
 Lazy-only is acceptable here because the cache is bounded. Expired entries nobody reads stay in memory, but LRU eviction caps the total at capacity, so it can't grow without limit. You'd add active cleanup only if stale entries hold memory you care about, or size() must be accurate.
 With a fixed TTL, you don't need a heap at all. Every entry lives the same duration, so expiry order equals write order. A second queue or list ordered by write time gives O(1) cleanup from the oldest end. A heap is only needed when each entry has its own TTL.
 
+Open question?
+When the cache is full and some other entry has already expired, 
+we currently evict the valid LRU entry. How would you change put so expired entries are removed first, 
+and what would it cost? 
+Give me your approach, and a hint: think about whether entries in the list are 
+ordered by expiry time, and whether a second structure helps.
+
  */
 
 public class TtlLRUCache {
