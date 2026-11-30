@@ -77,3 +77,13 @@ public class LRUCache {
         }
     } 
 }
+
+// Review
+/**
+Improvements:
+Naming: addNode and removeNode are fine, but addToFront and moveToFront say what they do. Extracting moveToFront(node) removes the duplicated remove-then-add pair in get and put.
+Fields should be final: capacity, cache, head, tail never change.
+Node should be private static final class: it doesn't use the outer instance, so a non-static inner class carries a pointless hidden reference to the LRUCache.
+Capacity validation: the constraints say capacity >= 1, but mentioning a guard (IllegalArgumentException for capacity <= 0) shows production thinking. With capacity 0, your code would insert then immediately evict, which works by accident, so say it out loud.
+Narration: in a real interview, state complexity and test cases unprompted. You didn't include them, so I've added them below.
+ */
