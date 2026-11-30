@@ -50,7 +50,7 @@ Use a hash map for $O(1)$ key lookup and a doubly linked list to track usage ord
 ## Folder Structure
 
 ```text
-LRUCache/
+problems/
 ├── src/
 │   └── LRUCache.java
 ├── test/
