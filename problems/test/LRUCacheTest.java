@@ -1,6 +1,6 @@
 package test;
 
-import src.LRUCache;
+import src.lru_cache.LRUCache;
 
 public class LRUCacheTest {
     private static int testsPassed;
