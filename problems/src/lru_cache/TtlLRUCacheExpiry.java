@@ -1,3 +1,5 @@
+package src.lru_cache;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
@@ -33,6 +35,32 @@ by write time. Removal from the middle becomes O(1) and exact, there are no stal
 bounded by capacity. The cost is more pointer code. This is how you'd get strict O(1) with no caveats.
 If each entry had its own TTL, write order no longer equals expiry order, and you'd need a min-heap keyed
 by expiresAt (with lazy deletion), giving O(log n).
+
+Question:
+Still open from before: how would you make this generic as LRUCache<K, V>, and how do you represent a "missing" result when null can be a 
+legitimate value? Consider Optional<V> versus returning null, and what -1 was doing for us.
+
+Ans:
+What -1 was doing for us
+It was a sentinel value: a special return value that means "no result." The caller checks if (result == -1) to tell "missing" from "found."
+Once the cache becomes LRUCache<K, V>:
+V could be Integer, String, User, anything.
+-1 might be a perfectly valid stored value.
+There is no universal "impossible value" for an arbitrary V.
+The null problem
+The obvious replacement is returning null for "missing." That works until someone stores null as a legitimate value:
+java
+cache.put("k", null);
+cache.get("k");   // returns null: is the key missing, or is the value null?
+The caller can't tell the two apart. That ambiguity is the real issue.
+
+public void put(K key, V value) {
+        Objects.requireNonNull(key);
+        Objects.requireNonNull(value);
+        // ... same logic as before
+    }
+
+
  */
 
 public class TtlLRUCacheExpiry {
